@@ -609,11 +609,11 @@ class Geocodio
         // Format coordinates as objects for POST request (addresses pass through as strings)
         $formattedOrigins = array_map(
             fn ($coord): string|array => $this->formatCoordinateAsObject($coord),
-            $origins
+            array_values($origins)
         );
         $formattedDestinations = array_map(
             fn ($coord): string|array => $this->formatCoordinateAsObject($coord),
-            $destinations
+            array_values($destinations)
         );
 
         $payload = [
@@ -708,7 +708,7 @@ class Geocodio
         } else {
             $payload['origins'] = array_map(
                 fn ($coord): string|array => $this->formatCoordinateAsObject($coord),
-                $origins
+                array_values($origins)
             );
         }
 
@@ -718,7 +718,7 @@ class Geocodio
         } else {
             $payload['destinations'] = array_map(
                 fn ($coord): string|array => $this->formatCoordinateAsObject($coord),
-                $destinations
+                array_values($destinations)
             );
         }
 
