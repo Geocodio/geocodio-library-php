@@ -37,7 +37,7 @@ class Geocodio
      *
      * @see https://www.geocod.io/docs/#changelog
      */
-    private string $apiVersion = 'v2';
+    private string $apiVersion = 'v2.2';
 
     /**
      * @var int Timeout for single geocoding requests in milliseconds
@@ -76,7 +76,7 @@ class Geocodio
     /**
      * Current SDK version
      */
-    const SDK_VERSION = '3.4.2';
+    const SDK_VERSION = '3.5.0';
 
     /**
      * Timeout for single geocoding requests in milliseconds

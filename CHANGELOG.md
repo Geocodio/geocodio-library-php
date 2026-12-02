@@ -2,6 +2,10 @@
 
 All notable changes to `geocodio-library-php` will be documented in this file
 
+## 3.5.0 - 2026-12-01
+
+- Updated default API version to v2.2
+
 ## 3.4.2 - 2026-11-17
 
 - Fixed `orderBy` and `sortOrder` (and the `distanceOrderBy`/`distanceSortOrder` options on `geocode()` and `reverse()`) being ignored unless a max/min filter was also set
