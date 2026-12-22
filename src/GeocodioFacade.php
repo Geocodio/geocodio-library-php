@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static array|object geocode(string|array $query, array $fields = [], int $limit = null, string $format = null)
  * @method static array|object reverse(string|array $query, array $fields = [], int $limit = null, string $format = null)
  *
- * @see GeocodioClass
+ * @see Geocodio
  */
 class GeocodioFacade extends Facade
 {
