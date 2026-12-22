@@ -2,6 +2,13 @@
 
 All notable changes to `geocodio-library-php` will be documented in this file
 
+## 3.6.0 - 2026-12-22
+
+- Added `errorCode()`, `statusCode()`, `reference()`, `resetsAt()` and `actionUrl()` to `GeocodioException`, so code can tell why the API rejected a request
+- Added `Geocodio::balance()`, holding the last-seen remaining balance from the API's response headers
+- Fixed a `TypeError` when the API sends validation errors as an object of field messages. It is now a `GeocodioException`
+- Fixed rate limit (429) responses being reported as `unknown error`. The message is now `Request Error: Too many requests`
+
 ## 3.5.0 - 2026-12-01
 
 - Updated default API version to v2.2

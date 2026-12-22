@@ -12,6 +12,8 @@
   * [Address components](#address-components)
   * [Limit results](#limit-results)
   * [Warnings](#warnings)
+  * [Errors](#errors)
+  * [Remaining balance](#remaining-balance)
   * [Uploading Lists](#uploading-lists)
     + [Upload list from a file](#upload-list-from-a-file)
     + [Upload list of inline data](#upload-list-of-inline-data)
@@ -224,8 +226,8 @@ Warnings show up in a few places, depending on what raised them:
 
 | Where | Applies to |
 | -- | -- |
-| `$response['_warnings']` | Single `geocode(...)` and `reverse(...)`, and the lists and distance matrix job methods |
-| `$response['results'][$i]['response']['_warnings']` | Batch `geocode(...)` and `reverse(...)` — warnings are attached per address |
+| `$response['_warnings']` | Single `geocode(...)` and `reverse(...)`, the lists and distance matrix job methods, and the low-balance notice on batch `geocode(...)` and `reverse(...)` |
+| `$response['results'][$i]['response']['_warnings']` | Batch `geocode(...)` and `reverse(...)`, for warnings about a single address |
 | `$response['results'][$i]['_warnings']` | An individual geocoding result, e.g. an `ffiec` append skipped because the match is not street-level |
 
 Warnings are also attached to error responses, where they are available on the exception:
@@ -244,6 +246,76 @@ try {
 
 > [!TIP]
 > Warnings are worth logging during development — they are how the API tells you a field append was silently skipped, which otherwise looks like missing data.
+
+### Errors
+
+A rejected request throws a `GeocodioException`. Besides the message, it tells you why the API rejected the request:
+
+```php
+use Geocodio\Exceptions\GeocodioException;
+
+try {
+    $response = $geocoder->geocode('1109 N Highland St, Arlington, VA');
+} catch (GeocodioException $e) {
+    echo $e->getMessage();  // "Request Error: " followed by the text from the API
+    echo $e->errorCode();   // "free_tier_exhausted"
+    echo $e->statusCode();  // 403
+    echo $e->reference();   // URL of the documentation for this error
+    echo $e->resetsAt();    // ISO 8601 time when the allowance resets
+    echo $e->actionUrl();   // URL where the account owner can resolve it
+
+    if ($e->statusCode() === 429) {
+        // Rate limited: wait, then try again
+    }
+}
+```
+
+Each of these methods returns `null` when the API did not send the value, or when there was no response at all, such as after a timeout. `getCode()` is always `0`, so use `errorCode()` and `statusCode()`.
+
+- `errorCode()` is a plain string. All codes are listed in the `ApiError` schema of the [OpenAPI specification](https://api.geocod.io/openapi-spec.yml). New codes can be added, so handle codes you do not know.
+- A rate limit response (429) has no code. Check `statusCode()` instead.
+- `resetsAt()` is only sent for `free_tier_exhausted`, `usage_limit_reached` and `country_allowance_exhausted`.
+
+A batch request succeeds even when single addresses fail, so nothing is thrown. A failed address has its own `error` and `code` inside `$response['results'][$i]['response']`.
+
+### Remaining balance
+
+`balance()` returns the remaining balance as of the last response that reported one:
+
+```php
+$geocoder->geocode('1109 N Highland St, Arlington, VA');
+
+$balance = $geocoder->balance();
+/*
+[
+    'included_lookups_remaining' => 2400,
+    'credits_remaining' => null,
+    'usage_limit_remaining' => null,
+    'usage_reset' => '2026-12-23T00:00:00+00:00',
+]
+*/
+```
+
+It returns `null` until a response reports a balance. A single value is `null` when it does not apply to your account. The balance belongs to the client instance, so with Laravel, call `balance()` on the same instance that sent the request:
+
+```php
+$geocoder = app(Geocodio\Geocodio::class);
+$geocoder->geocode('1109 N Highland St, Arlington, VA');
+$balance = $geocoder->balance();
+```
+
+> [!IMPORTANT]
+> A request that is blocked because the balance is used up (403) does not report a balance. `balance()` then still holds the older values, so use `errorCode()` to detect the block.
+
+When the balance runs low, the API adds a warning that starts with `free_tier_low:`, `credits_low:` or `usage_limit_low:`. On a batch request there is one notice at the top level, in `$response['_warnings']`:
+
+```php
+$response = $geocoder->geocode(['1109 N Highland St, Arlington VA', '525 University Ave, Toronto, ON']);
+
+foreach ($response['_warnings'] ?? [] as $warning) {
+    error_log($warning);
+}
+```
 
 ### Uploading Lists
 

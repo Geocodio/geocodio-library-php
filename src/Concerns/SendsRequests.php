@@ -25,11 +25,15 @@ trait SendsRequests
     protected function sendRequest(string $method, string $uri, array $options = [], ?int $timeoutMs = null): ResponseInterface
     {
         try {
-            return $this->client->request(
+            $response = $this->client->request(
                 $method,
                 $this->formatUrl($uri),
                 $this->resolveOptions($options, $timeoutMs)
             );
+
+            $this->recordBalance($response);
+
+            return $response;
         } catch (Throwable $e) {
             $this->handleException($e);
         }
@@ -42,16 +46,55 @@ trait SendsRequests
     {
         if ($e instanceof RequestException && $e->hasResponse()) {
 
-            $response = json_decode((string) $e->getResponse()->getBody(), true);
+            $this->recordBalance($e->getResponse());
+
+            $status = $e->getResponse()->getStatusCode();
+            $decoded = json_decode((string) $e->getResponse()->getBody(), true);
+            $body = is_array($decoded) ? $decoded : [];
+
+            // Validation errors carry an object of field messages in `error`, and the text in `message`
+            $message = $body['error'] ?? null;
+
+            if (! is_string($message)) {
+                $message = $body['message'] ?? null;
+            }
+
+            // The rate limit response is an HTML page
+            if (! is_string($message)) {
+                $message = $status === 429 && ! is_array($decoded) ? 'Too many requests' : 'unknown error';
+            }
 
             throw GeocodioException::requestError(
-                $response['error'] ?? 'unknown error',
+                $message,
                 $e,
-                is_array($response) ? ($response['_warnings'] ?? []) : []
+                $body['_warnings'] ?? [],
+                $status,
+                $body
             );
         }
 
         throw new GeocodioException($e->getMessage(), previous: $e);
+    }
+
+    protected function recordBalance(ResponseInterface $response): void
+    {
+        $integer = function (string $header) use ($response): ?int {
+            $value = $response->getHeaderLine($header);
+
+            return is_numeric($value) ? (int) $value : null;
+        };
+
+        $balance = [
+            'included_lookups_remaining' => $integer('X-Included-Lookups-Remaining'),
+            'credits_remaining' => $integer('X-Credits-Remaining'),
+            'usage_limit_remaining' => $integer('X-Usage-Limit-Remaining'),
+            'usage_reset' => $response->getHeaderLine('X-Usage-Reset') ?: null,
+        ];
+
+        // A response without balance headers says nothing about the balance
+        if (array_filter($balance, fn (int|string|null $value): bool => $value !== null) !== []) {
+            $this->balance = $balance;
+        }
     }
 
     protected function resolveOptions(array $options, ?int $timeoutMs = null): array
