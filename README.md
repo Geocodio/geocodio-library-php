@@ -296,7 +296,7 @@ $balance = $geocoder->balance();
 */
 ```
 
-It returns `null` until a response reports a balance. A single value is `null` when it does not apply to your account. The balance belongs to the client instance, so with Laravel, call `balance()` on the same instance that sent the request:
+It returns `null` until a response reports a balance, and again after you set a different API key. A single value is `null` when it does not apply to your account. The balance belongs to the client instance, so with Laravel, call `balance()` on the same instance that sent the request:
 
 ```php
 $geocoder = app(Geocodio\Geocodio::class);

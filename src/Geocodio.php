@@ -130,6 +130,11 @@ class Geocodio
 
     public function setApiKey(string $apiKey): self
     {
+        // Another key can belong to another account, so its balance is unknown
+        if ($apiKey !== $this->apiKey) {
+            $this->balance = null;
+        }
+
         $this->apiKey = $apiKey;
 
         return $this;

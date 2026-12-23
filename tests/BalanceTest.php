@@ -90,3 +90,14 @@ it('keeps the balance after a response without balance headers', function (): vo
     expect(fn (): array => $geocoder->geocode('20003'))->toThrow(GeocodioException::class);
     expect($geocoder->balance()['credits_remaining'])->toBe(5);
 });
+
+it('clears the balance when the API key changes', function (): void {
+    $geocoder = geocoderResponding(balanceResponse(['X-Credits-Remaining' => '5']));
+    $geocoder->geocode('20003');
+
+    $geocoder->setApiKey('test-key');
+    expect($geocoder->balance()['credits_remaining'])->toBe(5);
+
+    $geocoder->setApiKey('another-key');
+    expect($geocoder->balance())->toBeNull();
+});
