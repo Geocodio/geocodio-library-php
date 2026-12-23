@@ -14,6 +14,15 @@ class GeocodioException extends Exception
      */
     private array $warnings = [];
 
+    private ?int $statusCode = null;
+
+    /**
+     * The string fields of the error response body.
+     *
+     * @var array<string, string>
+     */
+    private array $details = [];
+
     public static function fileNotFound(string $filename, ?Throwable $previous = null): GeocodioException
     {
         return new GeocodioException(
@@ -24,8 +33,9 @@ class GeocodioException extends Exception
 
     /**
      * @param  array<int, string>  $warnings
+     * @param  array<string, mixed>  $body  Decoded error response
      */
-    public static function requestError(string $message, ?Throwable $previous = null, array $warnings = []): GeocodioException
+    public static function requestError(string $message, ?Throwable $previous = null, array $warnings = [], ?int $statusCode = null, array $body = []): GeocodioException
     {
         $exception = new GeocodioException(
             sprintf('Request Error: %s', $message),
@@ -33,6 +43,8 @@ class GeocodioException extends Exception
         );
 
         $exception->warnings = $warnings;
+        $exception->statusCode = $statusCode;
+        $exception->details = array_filter($body, is_string(...));
 
         return $exception;
     }
@@ -49,5 +61,45 @@ class GeocodioException extends Exception
     public function warnings(): array
     {
         return $this->warnings;
+    }
+
+    /**
+     * Machine-readable reason for the rejection, such as `credits_exhausted`.
+     */
+    public function errorCode(): ?string
+    {
+        return $this->details['code'] ?? null;
+    }
+
+    /**
+     * HTTP status of the error response.
+     */
+    public function statusCode(): ?int
+    {
+        return $this->statusCode;
+    }
+
+    /**
+     * URL of the documentation for this error.
+     */
+    public function reference(): ?string
+    {
+        return $this->details['reference'] ?? null;
+    }
+
+    /**
+     * ISO 8601 time when the exhausted allowance resets.
+     */
+    public function resetsAt(): ?string
+    {
+        return $this->details['resets_at'] ?? null;
+    }
+
+    /**
+     * URL where the account owner can resolve the error.
+     */
+    public function actionUrl(): ?string
+    {
+        return $this->details['action_url'] ?? null;
     }
 }

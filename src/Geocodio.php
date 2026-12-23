@@ -64,6 +64,11 @@ class Geocodio
      */
     private int $listDownloadTimeoutMs;
 
+    /**
+     * @var array{included_lookups_remaining: ?int, credits_remaining: ?int, usage_limit_remaining: ?int, usage_reset: ?string}|null
+     */
+    private ?array $balance = null;
+
     const ADDRESS_COMPONENT_PARAMETERS = [
         'street',
         'city',
@@ -76,7 +81,7 @@ class Geocodio
     /**
      * Current SDK version
      */
-    const SDK_VERSION = '3.5.0';
+    const SDK_VERSION = '3.6.0';
 
     /**
      * Timeout for single geocoding requests in milliseconds
@@ -125,6 +130,11 @@ class Geocodio
 
     public function setApiKey(string $apiKey): self
     {
+        // Another key can belong to another account, so its balance is unknown
+        if ($apiKey !== $this->apiKey) {
+            $this->balance = null;
+        }
+
         $this->apiKey = $apiKey;
 
         return $this;
@@ -147,6 +157,18 @@ class Geocodio
     public function apiVersion(): string
     {
         return $this->apiVersion;
+    }
+
+    /**
+     * Remaining balance, as of the last response that carried a balance header
+     *
+     * A value the API did not send is null, because it does not apply to the account.
+     *
+     * @return array{included_lookups_remaining: ?int, credits_remaining: ?int, usage_limit_remaining: ?int, usage_reset: ?string}|null
+     */
+    public function balance(): ?array
+    {
+        return $this->balance;
     }
 
     public function setSingleTimeoutMs(int $timeoutMs): self
